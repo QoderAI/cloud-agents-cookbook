@@ -6,6 +6,8 @@
 2. **企业经营分析 Harness（`retail_analyst_harness.py`）**：维护独立的外部会话标识 `hconv_...`，支持通过受控环境变量调用客户自有模型网关（BYOK），并产出多工作表 `.xlsx` 经营报表；
 3. **平台执行适配层（`harness_ctl.py` + `external-harness-adapter` Skill）**：统一封装启动、状态查询、同 `session_id` 多轮续聊（`--resume`）、子进程退出确认终止（`stop`）与标准化文件产物交付（`DeliverArtifacts`）。
 
+![外部 Harness 统一纳管双栏交互演示台](./assets/workbench-live.png)
+
 ## 对应文章
 
 - 标题：以 Super Agent 统一纳管企业既有 CLI、Agent 与 Harness
@@ -55,6 +57,8 @@ cp .env.example .env
 ## 验证结果
 
 1. **Web 工作台验证**：右侧透视面板依次点亮 `Session -> Super Agent -> 校验 CLI -> 客户 Harness -> 客户模型`，顶部显示已绑定的 `hconv_... (Turn #2)`，左侧产物栏可直接下载并用表格软件打开两份 `.xlsx` 文件，且审计面板显示凭据明文暴露数为 `0`。
+
+![两轮任务实际生成的 Excel 多工作表产物预览](./assets/excel-artifacts-preview.png)
 2. **离线自动化测试验证**（不访问外部网络、不消耗云端额度，覆盖脏数据隔离、多轮续聊、外部会话损坏中断报告、子进程终止与 HTTP 接口）：
 
 ```bash

@@ -94,6 +94,10 @@ locale: zh-CN
 
 ![门店经营周报外部 Harness 纳管实机演示台](./assets/demo-live-screenshot.png)
 
+两轮任务通过 `DeliverArtifacts` 交付的 `.xlsx` 文件内容如下（首轮包含 `经营总览`、`门店明细排名`、`数据清洗审计` 三个工作表，追问轮延续同一外部会话 `hconv_...` 产出区域对比专项表）：
+
+![两轮任务实际生成的 Excel 多工作表产物预览](./assets/excel-artifacts-preview.png)
+
 ### 运行环境成本漏斗与有界续期
 
 将外部 Harness 放进云端托管，还需同时兼顾大规模并发下的算力成本与长任务可靠性：
