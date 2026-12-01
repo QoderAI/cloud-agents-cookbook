@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qoder Cloud Agents · 外部 Harness 统一纳管演示台</title>
+  <style>
+    :root {
+      --bg: #F8F6F0;
+      --paper: #FDFCF8;
+      --sand-pale: #F1EEE5;
+      --ink: #1B1A18;
+      --sub: #57534C;
+      --muted: #878176;
+      --rule: #D8D3C6;
+      --terra: #C6704E;
+      --terra-dark: #A5573A;
+      --terra-bg: #F4E6DE;
+      --slate: #5E7080;
+      --slate-bg: #E5EBEF;
+      --sage: #829280;
+      --sage-bg: #E7ECE6;
+      --taupe: #9B8B7A;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(30deg, rgba(216, 211, 198, 0.22) 1px, transparent 1px),
+        linear-gradient(150deg, rgba(216, 211, 198, 0.22) 1px, transparent 1px);
+      background-size: 48px 28px;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Editorial Masthead */
+    header {
+      background: var(--paper);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-titles h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--ink);
+    }
+
+    .brand-titles p {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .plaque {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border: 1.2px solid var(--ink);
+      border-radius: 3px;
+      background: var(--paper);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .plaque.mode-local { background: var(--sage-bg); }
+    .plaque.mode-cloud { background: var(--terra-bg); }
+    .plaque.conv-bound { background: var(--terra-bg); border-color: var(--terra); }
+
+    .mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border: 1px solid var(--ink);
+      display: inline-block;
+    }
+    .dot.sage { background: var(--sage); }
+    .dot.terra { background: var(--terra); }
+    .dot.slate { background: var(--slate); }
+    .dot.running {
+      background: var(--terra);
+      animation: pulse 1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: 1.3px solid var(--ink);
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      background: var(--paper);
+      color: var(--ink);
+      transition: background 0.14s, transform 0.08s;
+    }
+    button:hover:not(:disabled) { background: var(--sand-pale); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.btn-primary {
+      background: var(--terra);
+      color: var(--paper);
+    }
+    button.btn-primary:hover:not(:disabled) { background: var(--terra-dark); }
+
+    button.btn-slate {
+      background: var(--slate);
+      color: var(--paper);
+    }
+    button.btn-slate:hover:not(:disabled) { background: #4B5B69; }
+
+    button.btn-danger {
+      background: var(--terra-bg);
+      color: var(--terra-dark);
+      border-color: var(--terra-dark);
+    }
+
+    /* Main Workbench Grid */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 22px;
+      padding: 22px 28px 30px;
+      max-width: 1640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1120px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1.4px solid var(--ink);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-band {
+      height: 6px;
+      border-bottom: 1.2px solid var(--ink);
+    }
+    .panel-band.terra { background: var(--terra); }
+    .panel-band.slate { background: var(--slate); }
+
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1.2px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--paper);
+    }
+
+    .panel-header h2 {
+      font-size: 15.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .panel-header .subtitle {
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    /* Left Column: Business App */
+    .action-bar {
+      padding: 16px 20px;
+      background: var(--sand-pale);
+      border-bottom: 1.2px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip-label {
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    .chip {
+      font-size: 12.5px;
+      padding: 5px 11px;
+      background: var(--paper);
+      border: 1.1px solid var(--ink);
+    }
+    .chip:hover:not(:disabled) {
+      background: var(--slate-bg);
+    }
+
+    .artifact-shelf {
+      padding: 12px 20px;
+      background: var(--sage-bg);
+      border-bottom: 1.2px solid var(--ink);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .artifact-shelf.visible { display: flex; }
+
+    .artifact-shelf-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .artifact-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .artifact-card {
+      background: var(--paper);
+      border: 1.2px solid var(--ink);
+      border-left: 5px solid var(--terra);
+      border-radius: 3px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 290px;
+      flex: 1;
+    }
+
+    .artifact-info .name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .artifact-info .meta {
+      font-size: 11px;
+      color: var(--sub);
+      margin-top: 2px;
+      font-family: var(--font-mono);
+    }
+
+    .artifact-dl {
+      text-decoration: none;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 5px 11px;
+      border-radius: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .artifact-dl:hover { background: var(--terra); }
+
+    .conversation-feed {
+      flex: 1;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 360px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    .empty-hint {
+      border: 1.2px dashed var(--rule);
+      background: var(--bg);
+      border-radius: 3px;
+      padding: 24px;
+      color: var(--sub);
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+
+    .msg-card {
+      border: 1.2px solid var(--ink);
+      border-radius: 3px;
+      padding: 12px 16px;
+      background: var(--paper);
+    }
+    .msg-card.user {
+      background: var(--terra-bg);
+      border-left: 5px solid var(--terra);
+    }
+    .msg-card.agent {
+      background: var(--paper);
+      border-left: 5px solid var(--slate);
+    }
+    .msg-role {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .msg-body {
+      font-size: 13.8px;
+      line-height: 1.68;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    /* Regional KPI Table */
+    .kpi-wrap {
+      margin-top: 6px;
+      border: 1.2px solid var(--ink);
+      border-radius: 3px;
+      overflow-x: auto;
+      background: var(--paper);
+    }
+    .kpi-title {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--slate-bg);
+      border-bottom: 1.1px solid var(--ink);
+      display: flex;
+      justify-content: space-between;
+    }
+    table.kpi-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.2px;
+    }
+    table.kpi-table th, table.kpi-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--rule);
+      text-align: right;
+      white-space: nowrap;
+    }
+    table.kpi-table th:first-child, table.kpi-table td:first-child { text-align: left; font-weight: 700; }
+    table.kpi-table th {
+      background: var(--bg);
+      color: var(--sub);
+      font-weight: 600;
+    }
+    .pos { color: #2D6A4F; font-weight: 600; }
+    .neg { color: var(--terra-dark); font-weight: 600; }
+
+    .composer {
+      padding: 14px 20px;
+      border-top: 1.2px solid var(--ink);
+      background: var(--bg);
+      display: flex;
+      gap: 10px;
+    }
+    .composer input {
+      flex: 1;
+      padding: 9px 13px;
+      border: 1.3px solid var(--ink);
+      border-radius: 3px;
+      background: var(--paper);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+    .composer input:focus { outline: 2px solid var(--slate); }
+
+    /* Right Column: Observability & Topology */
+    .obs-body {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .topo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .topo-node {
+      border: 1.2px solid var(--ink);
+      border-radius: 3px;
+      padding: 9px 8px;
+      background: var(--bg);
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .topo-node.active {
+      background: var(--terra-bg);
+      border-color: var(--terra-dark);
+      box-shadow: inset 0 3px 0 var(--terra);
+    }
+    .topo-node.done {
+      background: var(--sage-bg);
+      box-shadow: inset 0 3px 0 var(--sage);
+    }
+    .topo-node .t-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .topo-node .t-sub {
+      font-size: 10.5px;
+      color: var(--sub);
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      word-break: break-all;
+    }
+
+    .audit-box {
+      border: 1.2px solid var(--ink);
+      border-radius: 3px;
+      padding: 10px 14px;
+      background: var(--sand-pale);
+      font-size: 12.5px;
+    }
+    .audit-box h3 {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .audit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--sub);
+      font-size: 12px;
+    }
+
+    .sse-box {
+      flex: 1;
+      border: 1.2px solid var(--ink);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      min-height: 290px;
+      max-height: 430px;
+      background: var(--bg);
+    }
+    .sse-head {
+      padding: 8px 12px;
+      border-bottom: 1.1px solid var(--ink);
+      background: var(--slate-bg);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sse-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    .evt-row {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-left: 3.5px solid var(--slate);
+      border-radius: 2px;
+      padding: 6px 9px;
+    }
+    .evt-row.tool { border-left-color: var(--sage); }
+    .evt-row.artifact { border-left-color: var(--terra); background: var(--terra-bg); }
+    .evt-row.error { border-left-color: #B91C1C; background: #FEE2E2; }
+    .evt-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .evt-detail {
+      margin-top: 3px;
+      color: var(--sub);
+      word-break: break-all;
+      font-size: 11px;
+    }
+
+    details.raw-drawer {
+      border: 1.1px solid var(--rule);
+      border-radius: 3px;
+      background: var(--paper);
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    details.raw-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--sub);
+    }
+    pre.csv-pre {
+      margin-top: 8px;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <!-- Editorial Isometric Hub SVG Emblem -->
+      <svg width="44" height="40" viewBox="0 0 56 50" aria-hidden="true">
+        <ellipse cx="28" cy="33" rx="24" ry="12" fill="#FDFCF8" stroke="#1B1A18" stroke-width="1.5"/>
+        <ellipse cx="28" cy="33" rx="16" ry="8" fill="#C6704E" stroke="#1B1A18" stroke-width="1.3"/>
+        <polygon points="16,16 28,22 28,38 16,32" fill="#C6704E" stroke="#1B1A18" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="40,16 40,32 28,38 28,22" fill="#A5573A" stroke="#1B1A18" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="16,16 28,22 28,38" fill="#FDFCF8" stroke="#1B1A18" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="28,22 40,16 28,38" fill="#F1EEE5" stroke="#1B1A18" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="28,10 40,16 28,22 16,16" fill="#FDFCF8" stroke="#1B1A18" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-titles">
+        <h1>Qoder Cloud Agents · 外部 Harness 统一纳管演示台</h1>
+        <p>以统一 Session 串联企业既有 CLI、分析 Harness（BYOK）与标准化 Excel 产物交付</p>
+      </div>
+    </div>
+
+    <div class="header-meta">
+      <div class="plaque mode-local" id="modePlaque">
+        <span class="dot sage" id="statusDot"></span>
+        <span id="modeText">读取运行底座...</span>
+      </div>
+      <div class="plaque">
+        <span>Session:</span>
+        <span class="mono" id="sessionIdBadge">未创建</span>
+      </div>
+      <div class="plaque" id="extConvPlaque">
+        <span>外部 Harness 会话:</span>
+        <span class="mono" id="extConvBadge">待绑定</span>
+      </div>
+      <button id="btnNewSession" title="开启新的独立会话与独占工作区">新建独立 Session</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN: Customer Retail Application -->
+    <section class="panel">
+      <div class="panel-band terra"></div>
+      <div class="panel-header">
+        <div>
+          <h2>企业零售经营工作台（客户业务应用视角）</h2>
+          <div class="subtitle">业务侧仅对接单一 <code class="mono">session_id</code> · 无需感知底层 CLI 与 Harness 调度细节</div>
+        </div>
+        <span class="plaque"><span class="dot terra"></span>企业应用侧</span>
+      </div>
+
+      <div class="action-bar">
+        <div class="action-row">
+          <button class="btn-primary" id="btnGenerateWeekly">① 生成门店经营周报（2026-W48）</button>
+          <button class="btn-danger" id="btnCancel" disabled>终止当前执行</button>
+        </div>
+        <div class="action-row">
+          <span class="chip-label">同 Session 续聊追问：</span>
+          <button class="chip" id="chipEastSouth" disabled>② 再按华东与华南区域汇总对比</button>
+          <button class="chip" id="chipSouthwest" disabled>③ 单独拆解西南区门店客单与转化</button>
+        </div>
+      </div>
+
+      <div class="artifact-shelf" id="artifactShelf">
+        <div class="artifact-shelf-title">
+          <span>已交付标准化产物（Session Artifacts · 点击直接下载真实 .xlsx）</span>
+          <span class="mono" id="artifactCount">0 份文件</span>
+        </div>
+        <div class="artifact-cards" id="artifactCards"></div>
+      </div>
+
+      <div class="conversation-feed" id="conversationFeed">
+        <div class="empty-hint" id="emptyHint">
+          <strong>演示指引：</strong><br/>
+          1. 点击上方橙色按钮 <strong>「① 生成门店经营周报（2026-W48）」</strong>，观察 Super Agent 先调用企业既有 <code class="mono">store-audit-cli v1.4.2</code> 隔离 3 条异常流水，再委派客户 <code class="mono">retail-analyst-harness v2.1.0</code> 完成归因分析并交付多 Sheet Excel 报表。<br/>
+          2. 首轮完成后，点击 <strong>「② 再按华东与华南区域汇总对比」</strong> 或在下方自由追问，消息将发往<strong>同一个 <code class="mono">session_id</code></strong>，自动命中并续接外部 Harness 会话 <code class="mono">hconv_...</code>。<br/>
+          3. 执行期间可随时点击 <strong>「终止当前执行」</strong> 验证子进程退出确认（L2 可控终止）。
+        </div>
+      </div>
+
+      <form class="composer" id="composerForm">
+        <input
+          type="text"
+          id="promptInput"
+          placeholder="在当前 Session 继续追问，例如：对比华北与华东的营销 ROI 并导出新表..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-slate" id="btnSend">发送任务</button>
+      </form>
+    </section>
+
+    <!-- RIGHT COLUMN: Qoder Cloud Agents Observability -->
+    <section class="panel">
+      <div class="panel-band slate"></div>
+      <div class="panel-header">
+        <div>
+          <h2>Qoder Cloud Agents 托管透视面板</h2>
+          <div class="subtitle">编排与执行解耦 · 外部会话映射 · 实时 SSE 事件流</div>
+        </div>
+        <span class="plaque"><span class="dot slate"></span>平台控制与沙箱边界</span>
+      </div>
+
+      <div class="obs-body">
+        <!-- 5-node Live Execution Topology -->
+        <div class="topo-grid">
+          <div class="topo-node" id="nodeSession">
+            <div class="t-name">1. Session</div>
+            <div class="t-sub" id="nodeSessionSub">统一会话入口</div>
+          </div>
+          <div class="topo-node" id="nodeSuper">
+            <div class="t-name">2. Super Agent</div>
+            <div class="t-sub" id="nodeSuperSub">无状态编排</div>
+          </div>
+          <div class="topo-node" id="nodeCli">
+            <div class="t-name">3. 校验 CLI</div>
+            <div class="t-sub" id="nodeCliSub">v1.4.2 待命</div>
+          </div>
+          <div class="topo-node" id="nodeHarness">
+            <div class="t-name">4. 客户 Harness</div>
+            <div class="t-sub" id="nodeHarnessSub">v2.1.0 待命</div>
+          </div>
+          <div class="topo-node" id="nodeByok">
+            <div class="t-name">5. 客户模型</div>
+            <div class="t-sub" id="nodeByokSub">BYOK 零明文</div>
+          </div>
+        </div>
+
+        <!-- Audit Quarantine Snapshot -->
+        <div class="audit-box" id="auditBox">
+          <h3>
+            <span>前置 CLI 数据清洗与凭据安全审计</span>
+            <span class="mono" id="auditBadge">等待首轮执行</span>
+          </h3>
+          <ul class="audit-list" id="auditList">
+            <li>• 待处理样本：<code class="mono">store_weekly_raw.csv</code>（15 行原始记录，含重复单与异常负值测试门店）</li>
+            <li id="byokMetaLine">• 模型主权路径：业务推理走客户指定网关，编排层与事件流零密钥明文暴露</li>
+          </ul>
+        </div>
+
+        <!-- Live SSE Event Stream -->
+        <div class="sse-box">
+          <div class="sse-head">
+            <span>Session 实时事件流（<code class="mono">/sessions/{id}/events/stream</code>）</span>
+            <span class="mono" id="evtCounter">0 events</span>
+          </div>
+          <div class="sse-stream" id="sseStream"></div>
+        </div>
+
+        <!-- Collapsible Raw CSV Preview -->
+        <details class="raw-drawer">
+          <summary>查看挂载到沙箱的原始门店流水样本（含末尾 3 条预埋脏数据）</summary>
+          <pre class="csv-pre" id="rawCsvPreview">加载中...</pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentSessionId = null;
+    let eventSource = null;
+    let isRunning = false;
+    let eventCount = 0;
+    let seenEventIds = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderSimpleMarkdown(md) {
+      return escapeHtml(md)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, '<code class="mono">$1</code>');
+    }
+
+    function setRunningUI(running) {
+      isRunning = running;
+      $("btnGenerateWeekly").disabled = running;
+      $("btnSend").disabled = running;
+      $("btnCancel").disabled = !running;
+      $("statusDot").className = running ? "dot running" : "dot sage";
+      const hasBound = $("extConvBadge").textContent.startsWith("hconv_");
+      $("chipEastSouth").disabled = running || !hasBound;
+      $("chipSouthwest").disabled = running || !hasBound;
+    }
+
+    function setTopoState(nodeId, state, subText) {
+      const el = $(nodeId);
+      el.classList.remove("active", "done");
+      if (state) el.classList.add(state);
+      if (subText) $(nodeId + "Sub").textContent = subText;
+    }
+
+    function resetTopology() {
+      setTopoState("nodeSession", "", "统一会话入口");
+      setTopoState("nodeSuper", "", "无状态编排");
+      setTopoState("nodeCli", "", "v1.4.2 待命");
+      setTopoState("nodeHarness", "", "v2.1.0 待命");
+      setTopoState("nodeByok", "", "BYOK 零明文");
+    }
+
+    async function loadMeta() {
+      const r = await fetch("/api/meta");
+      const meta = await r.json();
+      const modePlaque = $("modePlaque");
+      if (meta.runtime_mode === "cloud") {
+        modePlaque.className = "plaque mode-cloud";
+        $("modeText").textContent = `Qoder Cloud 线上沙箱 (${meta.qoder_api_base_url.replace("https://", "")})`;
+      } else {
+        modePlaque.className = "plaque mode-local";
+        $("modeText").textContent = "本地真实子进程沙箱（配 PAT 自动切云端）";
+      }
+      $("rawCsvPreview").textContent = (meta.sample_preview || []).join("\n");
+      $("byokMetaLine").innerHTML =
+        `• 客户模型网关（BYOK）：<code class="mono">${escapeHtml(meta.byok.model)}</code> · 凭据隔离注入（明文暴露 = false）`;
+    }
+
+    async function ensureSession() {
+      if (currentSessionId) return currentSessionId;
+      const r = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "门店经营周报_2026W48" }),
+      });
+      if (!r.ok) {
+        const err = await r.text();
+        alert("创建 Session 失败: " + err);
+        throw new Error(err);
+      }
+      const sess = await r.json();
+      currentSessionId = sess.id;
+      $("sessionIdBadge").textContent = sess.id.slice(0, 18) + "...";
+      $("sessionIdBadge").title = sess.id;
+      $("extConvBadge").textContent = "待绑定";
+      $("extConvPlaque").className = "plaque";
+      eventCount = 0;
+      seenEventIds.clear();
+      $("sseStream").innerHTML = "";
+      $("evtCounter").textContent = "0 events";
+      $("artifactShelf").classList.remove("visible");
+      $("artifactCards").innerHTML = "";
+      resetTopology();
+      setTopoState("nodeSession", "done", sess.id.slice(0, 12));
+      connectSSE(sess.id);
+      return sess.id;
+    }
+
+    function connectSSE(sessionId) {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource(`/api/sessions/${sessionId}/stream`);
+      const knownTypes = [
+        "user.message",
+        "session.status_running",
+        "session.status_idle",
+        "session.error",
+        "agent.thinking",
+        "agent.message",
+        "agent.tool_use",
+        "agent.tool_result",
+        "agent.artifact_delivered",
+      ];
+      knownTypes.forEach((t) => {
+        eventSource.addEventListener(t, (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            handleSessionEvent(payload);
+          } catch (e) {
+            console.error(e);
+          }
+        });
+      });
+    }
+
+    function appendSseRow(evt, summaryText, cls = "") {
+      eventCount += 1;
+      $("evtCounter").textContent = `${eventCount} events`;
+      const row = document.createElement("div");
+      row.className = `evt-row ${cls}`;
+      const ts = (evt.processed_at || "").split("T")[1]?.slice(0, 12) || "";
+      row.innerHTML = `
+        <div class="evt-top">
+          <span>${escapeHtml(evt.type)}</span>
+          <span>${escapeHtml(ts)}</span>
+        </div>
+        <div class="evt-detail">${escapeHtml(summaryText)}</div>
+      `;
+      const box = $("sseStream");
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendChatMessage(role, text) {
+      const hint = $("emptyHint");
+      if (hint) hint.style.display = "none";
+      const card = document.createElement("div");
+      card.className = `msg-card ${role}`;
+      const label = role === "user" ? "企业业务应用 · 用户请求" : "Qoder Cloud Agents · Super Agent 汇总回传";
+      card.innerHTML = `
+        <div class="msg-role">
+          <span>${label}</span>
+          <span class="mono">${escapeHtml(currentSessionId ? currentSessionId.slice(0, 14) : "")}</span>
+        </div>
+        <div class="msg-body">${renderSimpleMarkdown(text)}</div>
+      `;
+      const feed = $("conversationFeed");
+      feed.appendChild(card);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendRegionalKpiTable(metrics, convId, modeStr) {
+      if (!metrics || !metrics.regional_summary) return;
+      const wrap = document.createElement("div");
+      wrap.className = "kpi-wrap";
+      const modeBadge = modeStr === "resumed" ? `续聊命中 ${convId}` : `首轮绑定 ${convId}`;
+      let trs = "";
+      for (const r of metrics.regional_summary) {
+        const wowPct = (r.wow_growth * 100).toFixed(1);
+        const wowCls = r.wow_growth >= 0 ? "pos" : "neg";
+        trs += `
+          <tr>
+            <td>${escapeHtml(r.region)}</td>
+            <td>${r.store_count}</td>
+            <td>¥${r.net_revenue.toLocaleString("zh-CN", { minimumFractionDigits: 2 })}</td>
+            <td>${(r.net_share * 100).toFixed(1)}%</td>
+            <td>¥${r.aov.toFixed(2)}</td>
+            <td>${(r.refund_rate * 100).toFixed(2)}%</td>
+            <td>${r.marketing_roi.toFixed(2)}x</td>
+            <td class="${wowCls}">${r.wow_growth >= 0 ? "+" : ""}${wowPct}%</td>
+          </tr>
+        `;
+      }
+      wrap.innerHTML = `
+        <div class="kpi-title">
+          <span>结构化区域经营指标快照（Turn #${metrics.turn_index}）</span>
+          <span class="mono">${escapeHtml(modeBadge)}</span>
+        </div>
+        <table class="kpi-table">
+          <thead>
+            <tr>
+              <th>区域</th><th>门店</th><th>净营收</th><th>占比</th>
+              <th>客单价</th><th>退货率</th><th>营销ROI</th><th>周环比</th>
+            </tr>
+          </thead>
+          <tbody>${trs}</tbody>
+        </table>
+      `;
+      const feed = $("conversationFeed");
+      feed.appendChild(wrap);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function addArtifactCard(fileId, filename, sizeBytes) {
+      $("artifactShelf").classList.add("visible");
+      const kb = Math.max(1, (sizeBytes / 1024).toFixed(1));
+      const card = document.createElement("div");
+      card.className = "artifact-card";
+      card.innerHTML = `
+        <div class="artifact-info">
+          <div class="name">${escapeHtml(filename)}</div>
+          <div class="meta">${escapeHtml(fileId.slice(0, 18))}... · ${kb} KB</div>
+        </div>
+        <a class="artifact-dl" href="/api/files/${encodeURIComponent(fileId)}/download" download="${escapeHtml(filename)}">
+          下载 Excel (.xlsx)
+        </a>
+      `;
+      $("artifactCards").appendChild(card);
+      $("artifactCount").textContent = `${$("artifactCards").children.length} 份文件`;
+    }
+
+    async function refreshInspect() {
+      if (!currentSessionId) return;
+      const r = await fetch(`/api/sessions/${currentSessionId}/inspect`);
+      if (!r.ok) return;
+      const info = await r.json();
+      if (info.external_conversation_id) {
+        $("extConvBadge").textContent = `${info.external_conversation_id} (Turn #${info.turn_count})`;
+        $("extConvPlaque").className = "plaque conv-bound";
+      }
+      if (info.audit_summary) {
+        const a = info.audit_summary;
+        $("auditBadge").textContent = `${a.run_id} · 有效 ${a.valid_store_count}/${a.raw_row_count}`;
+        const items = (a.quarantined_records || []).map(
+          (q) => `<li>• 已隔离行 #${q.line}（<code class="mono">${escapeHtml(q.record_id)}</code>）：${escapeHtml(q.reason)}</li>`
+        );
+        items.push(`<li>• 凭据安全核验：客户 BYOK 模型网关引用注入，日志与事件流明文暴露数 = <code class="mono">0</code></li>`);
+        $("auditList").innerHTML = items.join("");
+      }
+      if (info.metrics && info.external_conversation_id) {
+        appendRegionalKpiTable(info.metrics, info.external_conversation_id, info.turn_count > 1 ? "resumed" : "started");
+      }
+    }
+
+    function handleSessionEvent(evt) {
+      if (evt.id && seenEventIds.has(evt.id)) return;
+      if (evt.id) seenEventIds.add(evt.id);
+
+      switch (evt.type) {
+        case "user.message": {
+          const txt = (evt.content || []).map((c) => c.text || "").join("");
+          appendChatMessage("user", txt);
+          appendSseRow(evt, txt);
+          break;
+        }
+        case "session.status_running": {
+          setRunningUI(true);
+          setTopoState("nodeSuper", "active", "编排执行中");
+          appendSseRow(evt, "Session 进入 running 状态");
+          break;
+        }
+        case "agent.thinking": {
+          setTopoState("nodeSuper", "active", "规划工具路由");
+          appendSseRow(evt, "Super Agent 正在分析任务与选择执行单元...");
+          break;
+        }
+        case "agent.tool_use": {
+          const cmd = evt.input?.command || JSON.stringify(evt.input || {});
+          if (cmd.includes("audit")) {
+            setTopoState("nodeCli", "active", "校验清洗中...");
+          } else if (cmd.includes("analyze")) {
+            setTopoState("nodeCli", "done", "清洗完成 (12家)");
+            setTopoState("nodeHarness", "active", cmd.includes("--resume") ? "续聊重载中..." : "归因分析中...");
+            setTopoState("nodeByok", "active", "BYOK 推理请求");
+          }
+          appendSseRow(evt, `${evt.name}: ${cmd}`, "tool");
+          break;
+        }
+        case "agent.tool_result": {
+          const raw = (evt.content || []).map((c) => c.text || "").join("");
+          if (raw.includes("quarantined_count")) {
+            setTopoState("nodeCli", "done", "隔离 3 条脏数据");
+          }
+          if (raw.includes("external_conversation_id")) {
+            try {
+              const p = JSON.parse(raw);
+              setTopoState("nodeHarness", "done", `${p.external_conversation_id}`);
+              setTopoState("nodeByok", "done", "推理完成·零明文");
+            } catch (_) {}
+          }
+          appendSseRow(evt, raw.slice(0, 160) + (raw.length > 160 ? "..." : ""), "tool");
+          break;
+        }
+        case "agent.artifact_delivered": {
+          addArtifactCard(evt.file_id, evt.original_filename, evt.size || 0);
+          appendSseRow(
+            evt,
+            `已登记并交付产物: ${evt.original_filename} (${evt.file_id})`,
+            "artifact"
+          );
+          break;
+        }
+        case "agent.message": {
+          const txt = (evt.content || []).map((c) => c.text || "").join("");
+          appendChatMessage("agent", txt);
+          appendSseRow(evt, txt.slice(0, 110) + (txt.length > 110 ? "..." : ""));
+          break;
+        }
+        case "session.error": {
+          appendSseRow(evt, evt.error?.message || "执行异常", "error");
+          appendChatMessage("agent", `⚠️ **任务状态中断报告**：${evt.error?.message || "未知错误"}`);
+          break;
+        }
+        case "session.status_idle": {
+          setTopoState("nodeSuper", "done", `空闲 (${evt.stop_reason?.type || "end_turn"})`);
+          appendSseRow(evt, `stop_reason = ${evt.stop_reason?.type || "end_turn"}`);
+          refreshInspect().finally(() => setRunningUI(false));
+          break;
+        }
+      }
+    }
+
+    async function submitTask(promptText) {
+      if (!promptText.trim() || isRunning) return;
+      const sid = await ensureSession();
+      setRunningUI(true);
+      const r = await fetch(`/api/sessions/${sid}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: promptText }),
+      });
+      if (!r.ok) {
+        setRunningUI(false);
+        alert("发送任务失败: " + (await r.text()));
+      }
+    }
+
+    $("btnGenerateWeekly").addEventListener("click", () => {
+      submitTask("生成 2026-W48 全国门店经营周报，校验清洗异常流水并导出多 Sheet Excel 报表。");
+    });
+
+    $("chipEastSouth").addEventListener("click", () => {
+      submitTask("再按华东与华南区域汇总对比，重点分析两区的退货率与营销 ROI 差异，并生成专项对比 Excel。");
+    });
+
+    $("chipSouthwest").addEventListener("click", () => {
+      submitTask("单独拆解西南区各门店的客单价、进店转化率与周环比表现，并导出西南区专项报表。");
+    });
+
+    $("btnCancel").addEventListener("click", async () => {
+      if (!currentSessionId) return;
+      await fetch(`/api/sessions/${currentSessionId}/cancel`, { method: "POST" });
+    });
+
+    $("btnNewSession").addEventListener("click", async () => {
+      if (eventSource) eventSource.close();
+      currentSessionId = null;
+      $("conversationFeed").innerHTML = "";
+      await ensureSession();
+      setRunningUI(false);
+    });
+
+    $("composerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = $("promptInput").value.trim();
+      if (!val) return;
+      $("promptInput").value = "";
+      submitTask(val);
+    });
+
+    loadMeta();
+  </script>
+</body>
+</html>
