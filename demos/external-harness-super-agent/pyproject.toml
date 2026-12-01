@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "external-harness-super-agent-demo"
+version = "0.1.0"
+description = "Host enterprise CLI and stateful Agent Harness behind Qoder Cloud Agents Sessions"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "fastapi==0.115.12",
+  "httpx==0.28.1",
+  "openpyxl==3.1.5",
+  "pydantic==2.11.3",
+  "uvicorn==0.34.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.5",
+  "ruff==0.11.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+external_harness_demo = ["static/*.html"]
